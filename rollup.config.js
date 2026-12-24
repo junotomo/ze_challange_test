@@ -7,6 +7,13 @@ import replace from '@rollup/plugin-replace';
 
 const production = !process.env.ROLLUP_WATCH;
 
+// A chave do Google Maps vem do ambiente; nunca a escreva no código.
+const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY || '';
+
+if (!googleMapsApiKey) {
+	console.warn('\nAVISO: GOOGLE_MAPS_API_KEY não está definida. O build continua, mas o autocompletar de endereço e o botão de localização não vão funcionar.\n');
+}
+
 export default {
 	input: 'src/main.js',
 	output: {
@@ -16,7 +23,10 @@ export default {
 		file: 'public/build/bundle.js'
 	},
 	plugins: [
-		replace({GOOGLE_API: 'AIzaSyB__cGgalczo3__i6oJJOHyawKHpGw_Y4Y'}),
+		replace({
+			preventAssignment: true,
+			'process.env.GOOGLE_MAPS_API_KEY': JSON.stringify(googleMapsApiKey)
+		}),
 		svelte({
 			dev: !production,
 			css: css => {
