@@ -4,17 +4,32 @@
    import {location} from '../store/schema.js'
    import {cart, showCart} from '../store/cart.js'
    
-   let api = /*GOOOGLE_API_KEY*/
+   let api = process.env.GOOGLE_MAPS_API_KEY // injetada no build (rollup.config.js)
    let locatorSection
    let input
    let autocomplete
 
    const dispatch = createEventDispatcher()
 
+   // O Google chama o callback quando a API e a biblioteca places estão prontas
+   const loadGoogleMaps = () => new Promise((resolve, reject) => {
+     if (!api) return reject(new Error('GOOGLE_MAPS_API_KEY não foi definida no build'))
+     window.onGoogleMapsReady = resolve
+     const script = document.createElement('script')
+     script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(api)}&libraries=places&callback=onGoogleMapsReady`
+     script.onerror = () => reject(new Error('o script do Google Maps não carregou'))
+     document.head.appendChild(script)
+   })
+
    onMount(async () => {
      locatorSection = document.getElementById("locator-input-section")
      input = document.getElementById("autocomplete")
-     autocomplete = new google.maps.places.Autocomplete(input)
+     try {
+       await loadGoogleMaps()
+       autocomplete = new google.maps.places.Autocomplete(input)
+     } catch (error) {
+       console.warn(`Autocompletar de endereço indisponível: ${error.message}`)
+     }
    })
 
   const getUserAddress = (lat, long) => {
@@ -28,6 +43,7 @@
       input.value = data.results[0].formatted_address
       dispatch('change', input.value)
     })
+    .catch(() => console.warn('Não foi possível obter o endereço pelo Google Maps'))
     fetch('https://api.code-challenge.ze.delivery/public/graphql',{
        method: 'POST',
        headers: { 'Content-Type': 'application/json' , 'Accept': 'application/json'},

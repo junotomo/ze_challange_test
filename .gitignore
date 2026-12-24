@@ -2,3 +2,7 @@
 /public/build/
 
 .DS_Store
+
+# Variaveis de ambiente (nunca versionar)
+.env*
+!.env.example
